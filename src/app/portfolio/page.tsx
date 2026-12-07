@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getRepositories, getPinnedRepos, type GitHubRepo, type GitHubPinnedRepo } from "@/lib/github";
+import { getRepositories, getPinnedRepos } from "@/lib/github";
+import { hasTopicLabels, pinnedToRepo, portfolioSections } from "@/lib/portfolio";
 import { RepoCard } from "@/components/repo-card";
 
 export const metadata: Metadata = {
@@ -12,61 +13,11 @@ export const metadata: Metadata = {
 // token, so the "Featured" section would otherwise be baked empty.
 export const dynamic = "force-dynamic";
 
-// Matches docs/github-topic-schema.md
-const TOPIC_LABELS: Record<string, string> = {
-  security:   "Security",
-  cloud:      "Cloud & IaC",
-  automation: "Automation",
-  tooling:    "Tooling",
-  web:        "Web Apps",
-  learning:   "Sandbox",
-};
-const TOPIC_ORDER = ["security", "cloud", "automation", "tooling", "web", "learning"] as const;
-
-interface Section {
-  key:   string;
-  label: string;
-  repos: GitHubRepo[];
-}
-
-function groupByTopic(repos: GitHubRepo[]): Section[] {
-  const buckets = new Map<string, GitHubRepo[]>(TOPIC_ORDER.map(t => [t, []]));
-  const rest: GitHubRepo[] = [];
-
-  for (const repo of repos) {
-    const primary = TOPIC_ORDER.find(t => repo.topics.includes(t));
-    if (primary) buckets.get(primary)!.push(repo);
-    else rest.push(repo);
-  }
-
-  const sections: Section[] = TOPIC_ORDER
-    .map(t => ({ key: t, label: TOPIC_LABELS[t], repos: buckets.get(t)! }))
-    .filter(s => s.repos.length > 0);
-
-  if (rest.length > 0) sections.push({ key: "other", label: "Other", repos: rest });
-  return sections;
-}
-
-function pinnedToRepo(r: GitHubPinnedRepo): GitHubRepo {
-  return {
-    name:             r.name,
-    description:      r.description,
-    html_url:         r.url,
-    homepage:         null,
-    language:         r.primaryLanguage?.name ?? null,
-    stargazers_count: r.stargazerCount,
-    pushed_at:        r.pushedAt,
-    topics:           [],
-  };
-}
-
 export default async function PortfolioPage() {
   const [repos, pinned] = await Promise.all([getRepositories(), getPinnedRepos()]);
 
-  const hasTopics = repos.some(r => r.topics.some(t => TOPIC_LABELS[t]));
-  const sections: Section[] = hasTopics
-    ? groupByTopic(repos)
-    : [{ key: "all", label: "All Projects", repos }];
+  const hasTopics = hasTopicLabels(repos);
+  const sections = portfolioSections(repos);
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-16">
