@@ -59,6 +59,14 @@ The KV binding is accessed via `globalThis.GITHUB_CACHE`; it is `null` during lo
 
 The flow: edit YAML → `make content-check` validates and writes JSON → `src/lib/resume.ts` imports the JSON at build time, parses it through a Zod schema, and returns typed `Resume` objects. The loader throws a descriptive error if `resume.json` is stale or invalid. `npm run build` runs `content-check` automatically via the `prebuild` hook.
 
+### Markdown for Agents
+
+A page request with `Accept: text/markdown` gets a Markdown version; browsers get HTML. `next.config.ts` rewrites those requests (beforeFiles, `has` on the Accept header) to the route handler `src/app/md/[[...slug]]/route.ts`, which builds each page's Markdown from the same data as the HTML (`src/lib/markdown.ts`). Page list, Accept regex, and the `Vary` value live in `src/lib/markdown-negotiation.ts`. When adding a page, add it to `MARKDOWN_PAGES` and give it a renderer in `src/lib/markdown.ts`.
+
+- The Accept regex must give the same result anchored (Next.js) and unanchored (OpenNext). Its unit test checks both.
+- On Workers, OpenNext lets `next.config.ts` headers override response headers, so the page `Vary` value repeats Next's RSC Vary list plus `Accept`. A unit test fails if a Next upgrade changes that list. `next start` ignores it, so check `Vary` with `npm run preview`, not `next start`.
+- `wrangler dev` / `npm run preview` replaces the Host header, so host-based rules (`ip.andrewlass.com`) can't be tested there.
+
 ### Styling
 
 Tailwind CSS v4 with custom CSS variables defined in `src/app/globals.css`. All color/spacing tokens are referenced as `var(--color-*)` — never hardcode hex values. Dark mode is the default.

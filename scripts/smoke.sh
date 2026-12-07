@@ -28,7 +28,7 @@ SERVER_PID=$!
 cleanup() {
   kill "$SERVER_PID" 2>/dev/null || true
   wait "$SERVER_PID" 2>/dev/null || true
-  rm -f /tmp/smoke_body_$$
+  rm -f /tmp/smoke_body_$$ /tmp/smoke_headers_$$
 }
 trap cleanup EXIT
 
@@ -73,6 +73,38 @@ check() {
   PASS=$((PASS + 1))
 }
 
+# check_md <path> <expect>: request <path> with Accept: text/markdown and
+# verify a Markdown response (content-type, Vary, x-markdown-tokens, body).
+check_md() {
+  local path="$1"
+  local expect="$2"
+  local url="${BASE}${path}"
+  local headers=/tmp/smoke_headers_$$
+
+  STATUS=$(curl -s -D "$headers" -o /tmp/smoke_body_$$ -w "%{http_code}" \
+    -H "Cache-Control: no-cache" -H "Accept: text/markdown" "$url")
+
+  if [ "$STATUS" != "200" ]; then
+    echo "  FAIL  ${path} [md]  — expected 200, got ${STATUS}"
+    FAIL=$((FAIL + 1)); return
+  fi
+  if ! grep -qi "^content-type: text/markdown" "$headers"; then
+    echo "  FAIL  ${path} [md]  — content-type is not text/markdown"
+    FAIL=$((FAIL + 1)); return
+  fi
+  if ! grep -qi "^vary:.*accept" "$headers" || ! grep -qi "^x-markdown-tokens: [0-9]" "$headers"; then
+    echo "  FAIL  ${path} [md]  — missing Vary: Accept or x-markdown-tokens"
+    FAIL=$((FAIL + 1)); return
+  fi
+  if grep -qi "<html" /tmp/smoke_body_$$ || ! grep -qi "$expect" /tmp/smoke_body_$$; then
+    echo "  FAIL  ${path} [md]  — body is HTML or lacks '${expect}'"
+    FAIL=$((FAIL + 1)); return
+  fi
+
+  echo "  PASS  ${path} [md]  — text/markdown  \"${expect}\""
+  PASS=$((PASS + 1))
+}
+
 # ── Run checks ────────────────────────────────────────────────────────────────
 echo ""
 echo "Smoke tests → ${BASE}"
@@ -101,6 +133,14 @@ check "/api/ip"     "."
 
 # Agent setup — Markdown route
 check "/tools/prompt.md"  "plugin marketplace add bdsys/lass-labs"
+
+# Markdown for Agents — Accept: text/markdown returns Markdown for each page
+check_md "/"           "# Andrew Lass"
+check_md "/resume"     "## Experience"
+check_md "/portfolio"  "lass-resume-online"
+check_md "/security"   "# Security / WAF Demo"
+check_md "/tools"      "# Tools"
+check_md "/journey"    "# Journey"
 
 echo "────────────────────────────────────────────────────"
 echo "${PASS} passed, ${FAIL} failed"

@@ -17,6 +17,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Markdown for Agents: requesting any page (`/`, `/resume`, `/portfolio`, `/security`,
+  `/tools`, `/journey`) with `Accept: text/markdown` returns a Markdown version
+  (`Content-Type: text/markdown; charset=utf-8`, `x-markdown-tokens`, `Content-Signal`).
+  Browsers still get HTML. These pages now send `Vary: Accept`.
+
 ---
 
 ## [v0.2.6] — "Milly Pie" — 2026-06-08
