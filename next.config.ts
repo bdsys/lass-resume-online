@@ -1,4 +1,10 @@
 import type { NextConfig } from "next";
+import {
+  ACCEPT_MARKDOWN_PATTERN,
+  MARKDOWN_PAGES,
+  PAGE_VARY_HEADER,
+  markdownRouteFor,
+} from "./src/lib/markdown-negotiation";
 
 // React dev mode uses eval() for callstack reconstruction / source-map debugging.
 // Production never does, so 'unsafe-eval' is dev-only — the deployed Worker keeps
@@ -72,6 +78,13 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: SECURITY_HEADERS,
       },
+      // Pages with a Markdown representation vary on Accept, so caches keep
+      // the HTML and Markdown responses apart. See PAGE_VARY_HEADER.
+      ...MARKDOWN_PAGES.map((page) => ({
+        source: page,
+        missing: [{ type: "host" as const, value: "ip.andrewlass.com" }],
+        headers: [{ key: "Vary", value: PAGE_VARY_HEADER }],
+      })),
     ];
   },
 
@@ -89,6 +102,15 @@ const nextConfig: NextConfig = {
           has: [{ type: "host", value: "ip.andrewlass.com" }],
           destination: "/api/ip",
         },
+        // Markdown for Agents: `Accept: text/markdown` on a page returns its
+        // Markdown representation. Browsers get HTML. The ip.andrewlass.com
+        // host is excluded so the rule above keeps that whole host.
+        ...MARKDOWN_PAGES.map((page) => ({
+          source: page,
+          has: [{ type: "header" as const, key: "accept", value: ACCEPT_MARKDOWN_PATTERN }],
+          missing: [{ type: "host" as const, value: "ip.andrewlass.com" }],
+          destination: markdownRouteFor(page),
+        })),
       ],
       afterFiles: [],
       fallback: [],
