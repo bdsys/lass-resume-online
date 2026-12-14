@@ -22,7 +22,9 @@ if ss -tlnp 2>/dev/null | grep -q ":${PORT}[[:space:]]"; then
   done
 fi
 
-npm run start -- -p "$PORT" &
+# Run next directly, not through `npm run start`: npm starts it via `sh`, which
+# does not pass the kill in cleanup() on, so the server would be left running.
+node_modules/.bin/next start -p "$PORT" &
 SERVER_PID=$!
 
 cleanup() {
