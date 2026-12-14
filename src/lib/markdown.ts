@@ -20,10 +20,11 @@ export const SITE_URL = "https://andrewlass.com";
 
 /**
  * Value for the Content-Signal response header (contentsignals.org): the
- * site owner's AI usage preferences. Matches the default Cloudflare applies to
- * converted pages when the origin sends none.
+ * site owner's AI usage preferences. Search and live AI answers are allowed,
+ * training is not. Keep ai-train and search in step with the Cloudflare-managed
+ * section of the live robots.txt (a dashboard setting, not in this repo).
  */
-export const CONTENT_SIGNAL = "ai-train=yes, search=yes, ai-input=yes";
+export const CONTENT_SIGNAL = "ai-train=no, search=yes, ai-input=yes";
 
 interface Frontmatter {
   title: string;

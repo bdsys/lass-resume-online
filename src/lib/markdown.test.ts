@@ -99,6 +99,14 @@ describe("estimateTokens", () => {
   });
 });
 
+describe("CONTENT_SIGNAL", () => {
+  // Must agree with the Content-Signal in the live robots.txt, which Cloudflare
+  // manages (it is not in this repo): training is refused there too.
+  it("allows search and AI input but refuses AI training", () => {
+    expect(CONTENT_SIGNAL).toBe("ai-train=no, search=yes, ai-input=yes");
+  });
+});
+
 describe("markdownResponse", () => {
   it("sets the Markdown for Agents headers", async () => {
     const res = markdownResponse("# Hi\n", "/resume");
