@@ -24,4 +24,5 @@
 - Fly.io isolated demo backend
 
 ## Agent Setup
+- Markdown: request any page above with `Accept: text/markdown` to get a Markdown version
 - Plugin marketplace: https://andrewlass.com/tools/prompt.md
